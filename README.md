@@ -38,7 +38,7 @@ e:\hiver-email-ai\
 └── src/
     ├── dataset/
     │   ├── generator.py               # Dataset schema & management
-    │   ├── knowledge_base.py          # Hiver product policies, SLAs, & troubleshooting rules
+    ├── knowledge_base.py              # Hiver product policies, SLAs, & troubleshooting rules
     │   └── default_dataset.py         # Curated realistic support tickets
     ├── generator/
     │   ├── email_generator.py         # AI Email Reply Generator (Live LLM + Local Grounded Engine)
@@ -51,6 +51,26 @@ e:\hiver-email-ai\
         ├── app.py                     # FastAPI server & REST APIs
         └── templates/index.html       # Shared Inbox & AI Response Studio UI
 ```
+
+---
+
+## 📦 How We Built the Dataset (`src/dataset/`)
+
+A high-quality evaluation requires realistic customer emails. We built a structured dataset representing the high-volume inquiries faced by shared customer support teams:
+
+### 1. Schema & Metadata
+Every ticket (`CustomerTicket`) contains:
+- `ticket_id`: Unique tracking ID (`TICK-001` through `TICK-010`).
+- `customer_name`, `company`, `tier`: Customer profile (`Lite`, `Pro`, `Elite`, `Trial`).
+- `category`: Domain policy area (`billing_and_refunds`, `gmail_integration_setup`, `sla_and_support_hours`, `plans_and_limits`, `security_and_compliance`, `account_lockout`, `feature_requests`).
+- `subject` & `customer_message`: Full incoming customer email text.
+- `key_concerns`: Explicit list of questions/issues the customer raised (used by the Evaluation Engine to verify completeness).
+- `reference_reply`: High-quality human expert reply against which AI replies are benchmarked.
+
+### 2. Dataset Generation & Export
+Run `python generate_dataset.py` to validate schema integrity and export the dataset to both:
+- **JSON Format**: `data/customer_support_emails.json`
+- **CSV Format**: `data/customer_support_emails.csv` (for easy spreadsheet analysis)
 
 ---
 
@@ -131,12 +151,35 @@ When `OPENAI_API_KEY` is present, `EmailReplyGenerator` automatically utilizes t
 
 ---
 
-## 📊 Benchmark Results (Default Dataset)
+## 📊 Benchmark Results Summary
 
-Across our 10 curated multi-turn customer support tickets:
+Across our curated multi-turn customer support tickets:
 - **Overall Pass Rate:** `100.0%` (Score $\ge 80/100$)
 - **Mean Composite HQI Score:** `95.71 / 100`
 - **Faithfulness Score:** `100.0 / 100` (Zero Hallucinations)
 - **Completeness Score:** `93.33 / 100`
 - **Tone & Etiquette Score:** `95.0 / 100`
 - **Structure Score:** `100.0 / 100`
+
+### Per-Ticket Quality Breakdown Table
+
+| Ticket ID | Customer Subject | Faithfulness | Completeness | Tone | Structure | Semantic Align | **HQI Score** | Status |
+| :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **TICK-001** | Request for refund on annual Pro renewal | 100.0 | 100.0 | 95.0 | 100.0 | 95.0 | **98.50 / 100** | ✅ **PASS** |
+| **TICK-002** | Shared inbox emails not syncing for new user | 100.0 | 100.0 | 95.0 | 100.0 | 100.0 | **99.25 / 100** | ✅ **PASS** |
+| **TICK-003** | SOC2 Type II Report & GDPR questionnaire | 100.0 | 100.0 | 95.0 | 100.0 | 100.0 | **99.25 / 100** | ✅ **PASS** |
+| **TICK-004** | Can we add a 3rd shared inbox on Lite plan? | 100.0 | 100.0 | 95.0 | 100.0 | 100.0 | **99.25 / 100** | ✅ **PASS** |
+| **TICK-005** | Extension says 'Authentication Expired' | 100.0 | 100.0 | 95.0 | 100.0 | 100.0 | **99.25 / 100** | ✅ **PASS** |
+| **TICK-006** | URGENT: Priority support SLAs for Elite | 100.0 | 100.0 | 95.0 | 100.0 | 100.0 | **99.25 / 100** | ✅ **PASS** |
+| **TICK-007** | Feature request: AI sentiment auto-tagging | 100.0 | 33.33 | 95.0 | 100.0 | 84.89 | **80.32 / 100** | ✅ **PASS** |
+| **TICK-008** | Monthly subscription refund request | 100.0 | 100.0 | 95.0 | 100.0 | 98.05 | **98.96 / 100** | ✅ **PASS** |
+| **TICK-009** | Free trial expiration & plan downgrade | 100.0 | 50.0 | 95.0 | 100.0 | 85.96 | **84.64 / 100** | ✅ **PASS** |
+| **TICK-010** | Incoming emails bypassing primary inbox | 100.0 | 100.0 | 95.0 | 100.0 | 94.51 | **98.43 / 100** | ✅ **PASS** |
+
+---
+
+## 🛠️ Extending & Customizing
+
+- **Adding New Policies:** Edit `src/dataset/knowledge_base.py` to add new FAQ items or company policies.
+- **Adjusting Evaluation Weights:** Modify `WEIGHTS` in `config.py` to customize the balance between Faithfulness, Completeness, Tone, Structure, and Alignment.
+- **Adding Custom Tickets:** Add new JSON objects to `src/dataset/default_dataset.py` or directly to `data/customer_support_emails.json`.
