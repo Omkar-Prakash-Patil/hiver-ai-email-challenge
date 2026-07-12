@@ -1,0 +1,3 @@
+"""
+Hiver AI Email Package.
+"""

@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hiver Shared Inbox & AI Response Studio</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --bg-main: #0b0f19;
+            --bg-sidebar: #111827;
+            --bg-card: #1e293b;
+            --bg-glass: rgba(30, 41, 59, 0.7);
+            --border: rgba(255, 255, 255, 0.08);
+            --primary: #3b82f6;
+            --primary-hover: #2563eb;
+            --accent: #8b5cf6;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            font-family: 'Outfit', sans-serif;
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+        
+        /* Top Navigation / Brand Sidebar */
+        .app-sidebar {
+            width: 270px;
+            background: var(--bg-sidebar);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+        }
+        .brand-header {
+            padding: 24px 20px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .brand-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 18px;
+        }
+        .brand-title { font-size: 18px; font-weight: 700; }
+        .brand-subtitle { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+
+        .nav-tabs {
+            padding: 16px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .nav-item {
+            padding: 12px 16px;
+            border-radius: 10px;
+            color: var(--text-muted);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+        .nav-item:hover, .nav-item.active {
+            background: rgba(59, 130, 246, 0.12);
+            color: var(--text-main);
+        }
+        .nav-item.active { border-left: 3px solid var(--primary); }
+
+        .inbox-list {
+            flex: 1;
+            overflow-y: auto;
+            border-top: 1px solid var(--border);
+        }
+        .inbox-list-title {
+            padding: 14px 20px 8px;
+            font-size: 11px;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            letter-spacing: 0.05em;
+        }
+        .ticket-row {
+            padding: 14px 20px;
+            border-bottom: 1px solid var(--border);
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+        .ticket-row:hover, .ticket-row.active {
+            background: rgba(255,255,255,0.03);
+        }
+        .ticket-row .subj { font-size: 14px; font-weight: 600; color: #e2e8f0; margin-bottom: 4px; }
+        .ticket-row .cust { font-size: 12px; color: var(--text-muted); }
+
+        /* Main Content Area */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .topbar {
+            height: 68px;
+            border-bottom: 1px solid var(--border);
+            padding: 0 28px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(17, 24, 39, 0.4);
+            backdrop-filter: blur(10px);
+        }
+        .topbar-actions {
+            display: flex;
+            gap: 12px;
+        }
+        .btn {
+            padding: 10px 18px;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 13.5px;
+            cursor: pointer;
+            border: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #3b82f6, #6366f1);
+            color: #fff;
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+        }
+        .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(59, 130, 246, 0.4); }
+        .btn-secondary {
+            background: var(--bg-card);
+            color: var(--text-main);
+            border: 1px solid var(--border);
+        }
+        .btn-secondary:hover { background: #2b374d; }
+
+        .workspace {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            overflow: hidden;
+        }
+        .pane {
+            padding: 28px;
+            overflow-y: auto;
+            border-right: 1px solid var(--border);
+        }
+        .pane:last-child { border-right: none; }
+        
+        .pane-header {
+            font-size: 13px;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            letter-spacing: 0.05em;
+            margin-bottom: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .customer-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 24px;
+        }
+        .customer-card h2 { font-size: 20px; font-weight: 700; color: #60a5fa; margin-bottom: 12px; }
+        .badge {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+            background: rgba(59, 130, 246, 0.15);
+            color: #60a5fa;
+        }
+
+        .email-body {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 14px;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            color: #cbd5e1;
+            background: rgba(0,0,0,0.25);
+            padding: 18px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+        }
+
+        .response-studio {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        .ai-output-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 24px;
+            position: relative;
+        }
+        .ai-output-card.reference {
+            border-left: 4px solid var(--accent);
+        }
+        .ai-output-card.generated {
+            border-left: 4px solid var(--success);
+        }
+
+        .eval-panel {
+            background: rgba(16, 185, 129, 0.08);
+            border: 1px solid rgba(16, 185, 129, 0.25);
+            border-radius: 12px;
+            padding: 18px;
+            margin-top: 16px;
+        }
+        .eval-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-top: 12px;
+        }
+        .eval-stat {
+            background: rgba(0,0,0,0.2);
+            padding: 10px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        .eval-stat .s-num { font-size: 18px; font-weight: 700; color: var(--success); }
+        .eval-stat .s-lbl { font-size: 11px; color: var(--text-muted); }
+
+        .spinner {
+            display: none;
+            border: 3px solid rgba(255,255,255,0.1);
+            border-top: 3px solid var(--primary);
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+    <aside class="app-sidebar">
+        <div class="brand-header">
+            <div class="brand-icon"><i class="fa-solid fa-bolt"></i></div>
+            <div>
+                <div class="brand-title">Hiver AI Studio</div>
+                <div class="brand-subtitle">Email Reply & Eval Engine</div>
+            </div>
+        </div>
+        <div class="nav-tabs">
+            <div class="nav-item active" onclick="switchView('inbox')"><i class="fa-solid fa-inbox"></i> Shared Inbox</div>
+            <div class="nav-item" onclick="switchView('benchmark')"><i class="fa-solid fa-chart-line"></i> Quality Benchmark</div>
+        </div>
+        <div class="inbox-list-title">Open Tickets</div>
+        <div class="inbox-list" id="ticket-list-container">
+            <!-- Populated via JS -->
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <header class="topbar">
+            <div>
+                <span style="font-weight: 600; font-size: 16px;" id="topbar-title">Shared Support Inbox</span>
+            </div>
+            <div class="topbar-actions">
+                <button class="btn btn-secondary" onclick="runCompleteBenchmark()"><i class="fa-solid fa-vial"></i> Run Full Evaluation</button>
+                <button class="btn btn-primary" onclick="generateAIReply()"><i class="fa-solid fa-wand-magic-sparkles"></i> Generate AI Reply</button>
+            </div>
+        </header>
+
+        <!-- View 1: Shared Inbox Split Workspace -->
+        <div class="workspace" id="inbox-workspace">
+            <!-- Left Pane: Incoming Customer Ticket -->
+            <div class="pane">
+                <div class="pane-header">
+                    <span>Customer Ticket Context</span>
+                    <span id="ticket-tier-badge" class="badge">PRO</span>
+                </div>
+                <div class="customer-card">
+                    <h2 id="ticket-subject">Select a ticket...</h2>
+                    <p style="font-size: 13.5px; color: var(--text-muted); margin-bottom: 14px;">
+                        From: <strong id="ticket-customer-name" style="color: #fff;">-</strong> (<span id="ticket-company">-</span>)
+                    </p>
+                    <div class="email-body" id="ticket-message">Loading customer support tickets...</div>
+                </div>
+
+                <div class="customer-card">
+                    <div class="pane-header" style="margin-bottom: 8px;">Key Concerns to Address (Completeness Check)</div>
+                    <ul id="ticket-concerns" style="margin-left: 20px; color: var(--text-muted); font-size: 13.5px;"></ul>
+                </div>
+            </div>
+
+            <!-- Right Pane: AI Reply Studio & Ground Truth -->
+            <div class="pane response-studio">
+                <div class="ai-output-card generated">
+                    <div class="pane-header">
+                        <span>AI Generated Reply (Hiver Assistant)</span>
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <div class="spinner" id="gen-spinner"></div>
+                            <span id="ai-model-tag" class="badge">Grounded RAG</span>
+                        </div>
+                    </div>
+                    <div class="email-body" id="ai-reply-text">Click 'Generate AI Reply' button to produce a grounded response.</div>
+                    
+                    <!-- Live Evaluation Summary Card -->
+                    <div class="eval-panel" id="live-eval-panel" style="display: none;">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <strong style="color: var(--success);"><i class="fa-solid fa-shield-check"></i> Hiver Quality Index Score</strong>
+                            <span id="live-hqi-score" style="font-size: 20px; font-weight: 700; color: var(--success);">--/100</span>
+                        </div>
+                        <div class="eval-grid">
+                            <div class="eval-stat">
+                                <div class="s-num" id="live-faith">--</div>
+                                <div class="s-lbl">Faithfulness</div>
+                            </div>
+                            <div class="eval-stat">
+                                <div class="s-num" id="live-comp">--</div>
+                                <div class="s-lbl">Completeness</div>
+                            </div>
+                            <div class="eval-stat">
+                                <div class="s-num" id="live-tone">--</div>
+                                <div class="s-lbl">Tone & Etiquette</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="ai-output-card reference">
+                    <div class="pane-header">
+                        <span>Expert Human Reference Reply (Ground Truth)</span>
+                        <span class="badge" style="background: rgba(139, 92, 246, 0.2); color: #c084fc;">Expert Baseline</span>
+                    </div>
+                    <div class="email-body" id="ref-reply-text">-</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- View 2: Full Benchmark Dashboard -->
+        <div class="workspace" id="benchmark-workspace" style="display: none; grid-template-columns: 1fr; padding: 32px;">
+            <div id="benchmark-content">
+                <h2>Evaluation Benchmark Dashboard</h2>
+                <p style="color: var(--text-muted); margin-top: 8px;">Click 'Run Full Evaluation' to execute the comprehensive evaluation pipeline across all tickets.</p>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        let currentTickets = [];
+        let selectedTicketId = null;
+
+        async function fetchTickets() {
+            const res = await fetch('/api/tickets');
+            currentTickets = await res.json();
+            renderTicketList();
+            if (currentTickets.length > 0) {
+                selectTicket(currentTickets[0].ticket_id);
+            }
+        }
+
+        function renderTicketList() {
+            const container = document.getElementById('ticket-list-container');
+            container.innerHTML = currentTickets.map(t => `
+                <div class="ticket-row ${t.ticket_id === selectedTicketId ? 'active' : ''}" onclick="selectTicket('${t.ticket_id}')">
+                    <div class="subj">${t.subject.substring(0, 36)}...</div>
+                    <div class="cust">${t.customer_name} • ${t.company}</div>
+                </div>
+            `).join('');
+        }
+
+        function selectTicket(ticketId) {
+            selectedTicketId = ticketId;
+            renderTicketList();
+            const ticket = currentTickets.find(t => t.ticket_id === ticketId);
+            if (!ticket) return;
+
+            document.getElementById('ticket-subject').textContent = ticket.subject;
+            document.getElementById('ticket-customer-name').textContent = ticket.customer_name;
+            document.getElementById('ticket-company').textContent = ticket.company;
+            document.getElementById('ticket-tier-badge').textContent = ticket.tier;
+            document.getElementById('ticket-message').textContent = ticket.customer_message;
+            document.getElementById('ref-reply-text').textContent = ticket.reference_reply;
+
+            const concernsEl = document.getElementById('ticket-concerns');
+            concernsEl.innerHTML = ticket.key_concerns.map(c => `<li>${c}</li>`).join('');
+
+            document.getElementById('ai-reply-text').textContent = "Click 'Generate AI Reply' to synthesize a grounded reply for this ticket.";
+            document.getElementById('live-eval-panel').style.display = 'none';
+        }
+
+        async function generateAIReply() {
+            if (!selectedTicketId) return;
+            const spinner = document.getElementById('gen-spinner');
+            spinner.style.display = 'inline-block';
+            
+            try {
+                const res = await fetch(`/api/generate/${selectedTicketId}`, { method: 'POST' });
+                const data = await res.json();
+                document.getElementById('ai-reply-text').textContent = data.reply_text;
+                document.getElementById('ai-model-tag').textContent = data.model_used;
+
+                // Also trigger instant evaluation
+                const evalRes = await fetch(`/api/evaluate/${selectedTicketId}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ ai_reply: data.reply_text })
+                });
+                const evalData = await evalRes.json();
+                
+                document.getElementById('live-hqi-score').textContent = `${evalData.composite_score}/100`;
+                document.getElementById('live-faith').textContent = evalData.faithfulness.score;
+                document.getElementById('live-comp').textContent = evalData.completeness.score;
+                document.getElementById('live-tone').textContent = evalData.tone.score;
+                document.getElementById('live-eval-panel').style.display = 'block';
+            } catch (e) {
+                alert('Error generating reply: ' + e.message);
+            } finally {
+                spinner.style.display = 'none';
+            }
+        }
+
+        async function runCompleteBenchmark() {
+            switchView('benchmark');
+            const container = document.getElementById('benchmark-content');
+            container.innerHTML = `
+                <h2>Running Multi-Dimension Evaluation Benchmark...</h2>
+                <p style="color: var(--text-muted);">Evaluating AI replies across Faithfulness, Completeness, Tone, Structure, and Semantic Alignment...</p>
+            `;
+
+            const res = await fetch('/api/benchmark', { method: 'POST' });
+            const report = await res.json();
+
+            container.innerHTML = `
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+                    <div>
+                        <h2 style="font-size: 26px; font-weight: 700;">Benchmark Evaluation Results</h2>
+                        <p style="color: var(--text-muted);">Pass Rate: ${report.pass_rate}% • Total Tickets: ${report.total_tickets}</p>
+                    </div>
+                    <div style="font-size: 32px; font-weight: 700; color: #10b981;">
+                        ${report.mean_composite_score}/100 <span style="font-size: 14px; color: var(--text-muted); display: block;">Mean Quality Index</span>
+                    </div>
+                </div>
+                <div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; margin-bottom: 32px;">
+                    <div class="customer-card" style="text-align: center; margin: 0;">
+                        <div style="font-size: 24px; font-weight: 700; color: #60a5fa;">${report.dimension_averages.faithfulness}</div>
+                        <div style="font-size: 12px; color: var(--text-muted);">Faithfulness</div>
+                    </div>
+                    <div class="customer-card" style="text-align: center; margin: 0;">
+                        <div style="font-size: 24px; font-weight: 700; color: #60a5fa;">${report.dimension_averages.completeness}</div>
+                        <div style="font-size: 12px; color: var(--text-muted);">Completeness</div>
+                    </div>
+                    <div class="customer-card" style="text-align: center; margin: 0;">
+                        <div style="font-size: 24px; font-weight: 700; color: #60a5fa;">${report.dimension_averages.tone}</div>
+                        <div style="font-size: 12px; color: var(--text-muted);">Tone & Empathy</div>
+                    </div>
+                    <div class="customer-card" style="text-align: center; margin: 0;">
+                        <div style="font-size: 24px; font-weight: 700; color: #60a5fa;">${report.dimension_averages.structure}</div>
+                        <div style="font-size: 12px; color: var(--text-muted);">Structure</div>
+                    </div>
+                    <div class="customer-card" style="text-align: center; margin: 0;">
+                        <div style="font-size: 24px; font-weight: 700; color: #60a5fa;">${report.dimension_averages.semantic_alignment}</div>
+                        <div style="font-size: 12px; color: var(--text-muted);">Semantic Alignment</div>
+                    </div>
+                </div>
+                <h3>Individual Ticket Evaluations</h3>
+                <div style="margin-top: 16px; display: flex; flex-direction: column; gap: 12px;">
+                    ${report.results.map(r => `
+                        <div class="customer-card" style="margin: 0; display: flex; justify-content: space-between; align-items: center;">
+                            <div>
+                                <strong style="color: #60a5fa;">${r.ticket_id}</strong> — ${r.subject}
+                                <div style="font-size: 13px; color: var(--text-muted);">Customer: ${r.customer_name}</div>
+                            </div>
+                            <div style="text-align: right;">
+                                <div style="font-size: 18px; font-weight: 700; color: ${r.passed ? '#10b981' : '#ef4444'};">${r.composite_score}/100</div>
+                                <div style="font-size: 11px; color: var(--text-muted);">${r.passed ? 'PASSED' : 'NEEDS REVIEW'}</div>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        function switchView(view) {
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            if (view === 'inbox') {
+                document.getElementById('inbox-workspace').style.display = 'grid';
+                document.getElementById('benchmark-workspace').style.display = 'none';
+            } else {
+                document.getElementById('inbox-workspace').style.display = 'none';
+                document.getElementById('benchmark-workspace').style.display = 'block';
+            }
+        }
+
+        window.onload = fetchTickets;
+    </script>
+</body>
+</html>
